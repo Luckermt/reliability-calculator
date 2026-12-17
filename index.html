@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Надёжность ПО · Калькулятор</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header>
+<div><small>МОДЕЛИРОВАНИЕ  /  18 ФАКТОРОВ</small><h1>Калькулятор надёжности ПО</h1></div></div>
+<div class="row"><button id="generate" class="primary">Сгенерировать значения</button><button id="reset">Сброс модели</button></div></header>
+<nav><button data-tab="calc" class="active">Калькулятор</button><button data-tab="links">Матрица и функции</button><button data-tab="math">Система уравнений</button><button data-tab="expert">Экспертная матрица</button></nav>
+<section id="calc">
+<aside>
+<article><h2>Параметры модели</h2>
+<label>Конечное время T <input id="end" type="number" min="5" max="500"></label>
+</article>
+<article><h2>Факторы</h2>
+<p>Начальные значения x₀ от 0 до 1</p><div id="inputs"></div><div class="row"><button id="randomX">Сгенерировать</button><button id="resetX">Сбросить</button></div></article>
+</aside>
+<main>
+<div id="metrics"></div>
+<article>
+<div class="row"><h2>Изменение переменных от времени</h2><button id="csv">↓ Скачать CSV</button></div>
+<canvas id="chart" aria-label="График надёжности и факторов во времени"></canvas>
+<div class="row"><button id="play" class="primary">▶ Пуск</button><input id="time" type="range" min="0" aria-label="Шаг"><output id="current"></output></div>
+<p>По горизонтали показана доля времени от 0 до 1. Нажмите на график, чтобы выбрать момент, или на подпись, чтобы скрыть или показать линию.</p>
+<div id="legend"></div>
+</article>
+<article id="profiles"><div class="row"><h2>Лепестковая диаграмма</h2><div class="row"><button id="norm" aria-expanded="false" aria-controls="targets">Задать условия</button><button id="resetTargets" hidden>Сбросить</button></div></div>
+<div id="targets" hidden></div>
+<label class="moment">Момент времени <input type="range" min="0" id="scrub"><output id="step"></output></label>
+<canvas id="big"></canvas>
+<div class="keys"><span id="blue"></span><span>Предельные значения</span></div>
+<div id="tip" hidden></div>
+<h2>Динамика по времени</h2><div id="radars"></div></article>
+</main></section>
+<section hidden id="links"><article><h2>Матрица графа A</h2><p>Строка влияет на столбец. +1 — усиление, −1 — подавление. Пустая ячейка означает отсутствие связи.</p><div id="matrixWrap" class="scroll"></div></article>
+<article><h2>Внешняя среда</h2><p>Rᵢ(t) = a·t³ + b·t² + c·t + d. Значения ограничены диапазоном [0, 3].</p><p>Демонстрационный сценарий для 18 факторов. Коэффициенты заданы для времени t и доступны для редактирования.</p>
+<canvas id="environmentChart" aria-label="Бюджет, дедлайны и форс-мажор во времени"></canvas>
+<div id="environmentLegend"></div>
+<div id="env"></div></article>
+<article><h2>Функции связей</h2><p>f(V) = a·V³ + b·V² + c·V + d. Результат ограничен интервалом [0, 1].</p><div id="polys"></div></article></section>
+<section hidden id="math">
+<article>
+  <h2>Общая система уравнений</h2>
+  <p class="notation">Все 18 показателей описываются одной системой; частный случай получается подстановкой матрицы A, коэффициентов f, среды R и весов α. In⁺(i) = {j : A[j][i] = +1}, In⁻(i) = {j : A[j][i] = −1}. D⁺ᵢ и D⁻ᵢ — выбранные внешние воздействия (R₁ — бюджет, R₂ — дедлайны, R₃ — форс-мажор).</p>
+  <div id="generalSystem"></div>
+</article>
+<article>
+  <h2>Система для частного случая</h2>
+  <p>Текущие коэффициенты подставлены в формулы, поэтому видно, что уравнения связаны: одна и та же переменная Vⱼ входит в несколько уравнений, а среда Rₖ(t) общая. Система решается совместно методом Рунге — Кутты 4-го порядка, а не по отдельности. Надёжность R(t) считается по тем же Vᵢ с весами α = PageRank(A). Нажмите на многочлен, чтобы изменить его коэффициенты.</p>
+  <p>Замедление H(x) = x² / (x² + w²), w = 0.3, учитывается в расчёте всегда; переключатель ниже меняет только запись формул.</p>
+  <div id="particularSystem"></div>
+</article>
+<article>
+<div class="row">
+  <h2>Уравнения по показателям</h2>
+  <label class="mode"><input type="checkbox" id="applied"> Показать формулы с замедлением</label>
+</div>
+<p class="notation"><span class="plus">⁺¹</span> усиление · <span class="minus">⁻¹</span> подавление. Нажмите на функцию, чтобы изменить её коэффициенты.</p>
+<p id="formulaNote"></p>
+<details><summary>Настроить внешние воздействия</summary><p>R₁ — бюджет, R₂ — дедлайны, R₃ — форс-мажор. По умолчанию бюджет повышает положительные показатели и снижает сложность, дефекты и изменчивость. Дедлайны и форс-мажор действуют в обратном направлении. Это предположение можно изменить ниже.</p>
+<p>Если для группы нет входящих связей, остаётся только воздействие среды. Выберите 0, чтобы отключить слагаемое.</p><div id="masks"></div></details>
+<div id="equations"></div></article>
+</section>
+<section hidden id="expert"><article><h2>Обоснование связей</h2><div class="scroll"><table><thead><tr><th>Фактор</th><th>Зависит от</th><th>Влияет на</th><th>Обоснование</th></tr></thead><tbody id="expertTbody"></tbody></table></div></article></section>
+<script src="js/data.js"></script><script src="js/model.js"></script><script src="js/equations.js"></script><script src="js/time-chart.js"></script><script src="js/app.js"></script></body></html>
